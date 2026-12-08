@@ -1,0 +1,76 @@
+<h1>Чат с комнатами</h1>
+<p>{{ status() }}</p>
+
+@if (!username()) {
+  <input #loginInput placeholder="Логин" />
+  <input #passwordInput type="password" placeholder="Пароль" />
+  <button
+    [disabled]="busy()"
+    (click)="register(loginInput.value, passwordInput.value); passwordInput.value = ''"
+  >
+    Регистрация
+  </button>
+  <button
+    [disabled]="busy()"
+    (click)="login(loginInput.value, passwordInput.value); passwordInput.value = ''"
+  >
+    Вход
+  </button>
+} @else {
+  <p>
+    Пользователь: {{ username() }} ({{ role() }}) ·
+    {{ connected() ? 'online' : 'offline' }}
+  </p>
+  <button (click)="logout()">Выйти</button>
+
+  <section>
+    <h2>Комнаты</h2>
+    @for (room of rooms(); track room.id) {
+      <p>
+        <button [disabled]="!connected()" (click)="enterRoom(room)">
+          {{ room.name }}
+        </button>
+        <span> — {{ room.description }} [{{ room.access }}]</span>
+        @if (activeRoom()?.id === room.id) {
+          <strong> ← сейчас</strong>
+        }
+      </p>
+    } @empty {
+      <p>Нет доступных комнат</p>
+    }
+  </section>
+
+  @if (activeRoom(); as room) {
+    <hr />
+    <h2>{{ room.name }}</h2>
+    <p>Онлайн: {{ online().length ? onlineNames() : 'никого' }}</p>
+    @if (typingUsers().length) {
+      <p>{{ typingUsers().join(', ') }} печатает…</p>
+    }
+
+    @for (message of messages(); track message.id) {
+      <p>
+        <b>{{ message.username }}:</b> {{ message.text }}
+        <small>{{ formatTime(message.createdAt) }}</small>
+        @if (canDelete(message)) {
+          <button type="button" (click)="deleteMessage(message)">Удалить</button>
+        }
+      </p>
+    } @empty {
+      <p>Сообщений пока нет</p>
+    }
+
+    <input
+      #messageInput
+      maxlength="500"
+      placeholder="Сообщение"
+      (input)="onDraftInput(messageInput.value)"
+    />
+    <button
+      [disabled]="!connected()"
+      (click)="send(messageInput.value); messageInput.value = ''; onDraftInput('')"
+    >
+      Отправить
+    </button>
+  }
+}
